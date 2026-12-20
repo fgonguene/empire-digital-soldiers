@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le Tableau d’Honneur des Soldats — Empire Digital Soldiers</title>
+<meta name="description" content="Notes, classement général et grades des Soldats d’Empire Digital Soldiers, mis à jour après chaque module. Former. Performer. Inspirer.">
+<meta name="theme-color" content="#0D0D0D">
+<link rel="canonical" href="https://www.empire-digitalsoldiers.org/tableau-d-honneur/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Empire Digital Soldiers">
+<meta property="og:title" content="Le Tableau d’Honneur des Soldats">
+<meta property="og:description" content="Chaque semaine, tu montes au front. Ici, chaque point se voit et chaque grade se gagne.">
+<meta property="og:url" content="https://www.empire-digitalsoldiers.org/tableau-d-honneur/">
+<meta property="og:image" content="https://www.empire-digitalsoldiers.org/tableau-d-honneur/assets/og-tableau-d-honneur.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/blason.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="tdh.css">
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="brand" href="/" aria-label="Empire Digital Soldiers — accueil du site">
+      <img src="assets/blason.png" alt="" width="29" height="38">
+      <span><b>Empire</b><small>Digital Soldiers</small></span>
+    </a>
+    <span class="rec" id="rec"><i aria-hidden="true"></i><span id="rec-txt">Module 01 // en cours</span></span>
+    <a class="back-site" href="/">← Retour au site</a>
+  </div>
+</header>
+
+<main id="contenu" tabindex="-1">
+  <!-- Vue « Tableau d'Honneur » -->
+  <div id="v-list">
+    <section class="hero">
+      <div class="wrap">
+        <p class="kick crumbs"><span class="b">Dossier classifié</span><span aria-hidden="true">//</span><span>Cohorte pilote 2026</span></p>
+        <h1 class="h1">Le Tableau<br>d’Honneur <span class="g">des Soldats</span></h1>
+        <p class="lead">Chaque semaine, tu montes au front. Ici, chaque point se voit et chaque grade se gagne. Ta rage d’apprendre, en chiffres.</p>
+        <div class="mods" id="mods" role="group" aria-label="Choisir le module"></div>
+        <div class="provis" id="provis" hidden>
+          <span class="kick"><i aria-hidden="true"></i>Résultats provisoires</span>
+          <span id="provis-txt"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="t-ch1">
+      <div class="wrap">
+        <div class="chap"><div><p class="kick b">CH.01 // Chiffres de guerre</p><h2 class="h2" id="t-ch1">L’état des <span class="g">troupes</span></h2></div></div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="t-ch2">
+      <div class="wrap">
+        <div class="chap"><div><p class="kick b">CH.02 // Le podium</p><h2 class="h2" id="t-ch2">Les trois <span class="g">premiers</span></h2></div><p class="mono-s" id="pod-sub"></p></div>
+        <div class="podium" id="podium"></div>
+        <p class="hint">Touche un Soldat pour ouvrir son dossier.</p>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="t-ch3">
+      <div class="wrap">
+        <div class="chap"><div><p class="kick b">CH.03 // La voie des grades</p><h2 class="h2" id="t-ch3">De Soldat <span class="g">à Général</span></h2></div></div>
+        <div class="card ladder-card">
+          <div class="ladder-scroll" tabindex="0" aria-label="Frise des 10 grades, défilable horizontalement">
+            <div class="ladder-in">
+              <ol class="ladder" id="ladder"></ol>
+              <div class="rail" id="rail" aria-hidden="true"></div>
+            </div>
+          </div>
+          <p class="ladder-txt" id="ladder-txt"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec sec-last" aria-labelledby="t-ch4">
+      <div class="wrap">
+        <div class="chap"><div><p class="kick b">CH.04 // Le classement général</p><h2 class="h2" id="t-ch4">Les <span id="n-sold">29</span> <span class="g">au front</span></h2></div><p class="mono-s" id="cls-sub"></p></div>
+        <div class="tools">
+          <label class="search">
+            <span class="sr">Rechercher un Soldat par son nom</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+            <input type="search" id="q" placeholder="Rechercher un Soldat…" autocomplete="off" enterkeyhint="search">
+          </label>
+          <div class="sorts" id="sorts" role="group" aria-label="Trier le classement"></div>
+        </div>
+        <p class="mono-s count" id="count" aria-live="polite"></p>
+        <div id="pinned"></div>
+        <div class="card tbl-wrap">
+          <table class="tbl">
+            <thead><tr>
+              <th scope="col" style="width:9%">Rang</th>
+              <th scope="col" style="width:41%">Soldat</th>
+              <th scope="col" style="width:14%">Grade</th>
+              <th scope="col" class="r" style="width:15%" id="th-mod">Module</th>
+              <th scope="col" class="r" style="width:15%">Cumul</th>
+              <th scope="col" style="width:6%"><span class="sr">Fiche</span></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <ol class="cards" id="cards"></ol>
+        <p class="card empty" id="empty" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Vue « Fiche Soldat » : adresse directe #/soldat/14 -->
+  <div id="v-fiche" hidden></div>
+</main>
+
+<footer class="ftr">
+  <div class="wrap ftr-in">
+    <p class="mono-s" id="ftr-txt">Mise à jour après chaque module, depuis le registre officiel d’évaluation.</p>
+    <p class="devise">FORMER. PERFORMER. INSPIRER.</p>
+  </div>
+</footer>
+
+<script src="data/soldats.js"></script>
+<script src="data/modules/m01.js"></script>
+<!-- Module suivant : <script src="data/modules/m02.js"></script> -->
+<script src="tdh.js"></script>
+</body>
+</html>
