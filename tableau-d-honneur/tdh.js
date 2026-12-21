@@ -84,10 +84,16 @@
         (pub ? 'Module ' + nn(MODULES[i].id) + (i === state.idx ? (MODULES[i].boucle ? ' · bouclé' : ' · en cours') : '') : 'M' + nn(i + 1)) + '</button>';
     }
     $('mods').innerHTML = h;
-    // provisoire
-    $('provis').hidden = !!m.boucle;
-    $('provis-txt').textContent = 'Module ' + nn(m.id) + ' — ' + (m.statut || 'notes en cours de correction') + (sur < 100 ? '. Les totaux sont affichés sur ' + sur + ' en attendant les notes manquantes.' : '.');
-    $('ftr-txt').textContent = (m.boucle ? 'Résultats définitifs' : 'Résultats provisoires') + ' — Module ' + nn(m.id) + '. Mise à jour après chaque module, depuis le registre officiel d’évaluation.';
+    // provisoire : notes du module arrêtées, classement général provisoire jusqu'à la fin de la formation
+    $('provis').hidden = false;
+    if (m.boucle) {
+      $('provis-kick').textContent = 'Classement général provisoire';
+      $('provis-txt').textContent = 'Notes du Module ' + nn(m.id) + ' arrêtées. Le classement général reste provisoire : il bougera module après module, jusqu’à la fin de la formation.';
+    } else {
+      $('provis-kick').textContent = 'Résultats provisoires';
+      $('provis-txt').textContent = 'Module ' + nn(m.id) + ' — ' + (m.statut || 'notes en cours de correction') + (sur < 100 ? '. Les totaux sont affichés sur ' + sur + ' en attendant les notes manquantes.' : '.');
+    }
+    $('ftr-txt').textContent = (m.boucle ? 'Notes arrêtées' : 'Résultats provisoires') + ' — Module ' + nn(m.id) + '. Classement général provisoire jusqu’à la fin de la formation. Mise à jour après chaque module, depuis le registre officiel d’évaluation.';
     // chiffres de guerre
     var L = C.list, avg = L.reduce(function (a, p) { return a + p.modTot; }, 0) / L.length;
     var best = L.slice().sort(function (a, b) { return b.modTot - a.modTot; })[0];
