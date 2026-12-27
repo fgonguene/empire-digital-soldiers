@@ -1,6 +1,4 @@
-/* Registre des Soldats — Empire Digital Soldiers, cohorte pilote 2026.
-   photo : true si assets/soldats/NN.webp (480 px) et NN-800.webp existent ; false = médaillon à initiales.
-   pointsForts : ligne éditoriale facultative (sinon générée à partir des notes). */
+/* Registre de la cohorte pilote — généré par outils/registre_vers_site.py */
 window.EDS_TDH_SOLDATS = [
  {
   "n": 1,
@@ -89,7 +87,7 @@ window.EDS_TDH_SOLDATS = [
  {
   "n": 15,
   "nom": "Masso Joël",
-  "photo": false,
+  "photo": true,
   "pointsForts": ""
  },
  {
