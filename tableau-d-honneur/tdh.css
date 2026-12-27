@@ -172,7 +172,7 @@ tr:hover .av.mono img,.cards li:hover .av.mono img,.av.mono:hover img{filter:non
 .nm{font-weight:700;font-size:17px;color:var(--blanc);transition:color .2s}
 .sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
 .sub .num{font-family:var(--f-mono);font-size:12px;color:var(--gris)}
-.bdg{width:18px;height:18px;padding:3px;border-radius:6px;background:rgba(212,175,55,.12)}
+.bdg{width:20px;height:20px;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
 .me-tag{font-family:var(--f-mono);font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--noir);background:var(--bleu);padding:2px 6px;border-radius:999px;margin-left:8px;vertical-align:2px}
 .grd{display:inline-flex;align-items:center;gap:8px}
 .grd img{width:26px;height:26px}
@@ -193,7 +193,7 @@ tr:hover .av.mono img,.cards li:hover .av.mono img,.av.mono:hover img{filter:non
 .cards .who{flex:1;min-width:0}
 .cards .nm{font-size:15px;line-height:1.25;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cards .sub .num{font-size:11px}
-.cards .bdg{width:15px;height:15px;padding:2px}
+.cards .bdg{width:18px;height:18px}
 .cards .pts{text-align:right;flex:none}
 .cards .pts b{display:block;font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1;color:var(--or)}
 .empty{padding:28px;text-align:center;color:var(--texte2)}
@@ -321,3 +321,61 @@ tr:hover .av.mono img,.cards li:hover .av.mono img,.av.mono:hover img{filter:non
 @media (max-width:420px){.mtiles{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:759px){.f-kpis .kpi:nth-child(3){grid-column:1/-1}}
 .rail{height:84px}
+
+/* =====================================================================
+   v2 — Modules 1 + 2 : grades réels et badges (seuls écarts au gabarit)
+   ===================================================================== */
+/* chiffres de guerre : 5 cartes */
+@media (min-width:1100px){.stats.five{grid-template-columns:repeat(5,minmax(0,1fr))}.stats.five .stat .v b{font-size:clamp(48px,4.4vw,70px)}}
+@media (min-width:760px) and (max-width:1099px){.stats.five{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* grades : le Caporal se distingue du Soldat (or), les grades suivants aussi */
+.grd span{white-space:nowrap}
+.grd.g1 span,.grd.g2 span,.grd.g3 span{color:var(--or)}
+.grd.g1,.grd.g2,.grd.g3{padding:3px 10px 3px 4px;border-radius:999px;background:rgba(212,175,55,.10);border:1px solid rgba(212,175,55,.35)}
+.grd.g1 img,.grd.g2 img,.grd.g3 img{filter:drop-shadow(0 0 6px rgba(15,178,242,.45))}
+.cards .grd{gap:4px}.cards .grd img{width:20px;height:20px}.cards .grd span{font-size:10px;letter-spacing:.06em}
+.cards .grd.g1,.cards .grd.g2,.cards .grd.g3{padding:1px 7px 1px 2px}
+.cards .sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* pastilles de badges */
+.bdgs{display:inline-flex;align-items:center;gap:2px;margin-left:4px;vertical-align:middle}
+.bdgs .bdg+.bdg{margin-left:-5px}
+.bdg-n{font-family:var(--f-mono);font-size:11px;font-weight:700;color:var(--or);margin-left:4px}
+/* podium : l'insigne du grade célébré autant que le rang */
+.pod .gins{position:absolute;right:6px;bottom:6px;width:clamp(38px,6vw,64px);height:clamp(38px,6vw,64px);border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,#1E2328,#0B0C0E);border:2px solid var(--c);box-shadow:0 6px 18px rgba(0,0,0,.6),0 0 18px rgba(15,178,242,.35)}
+.pod .gins img{width:72%;height:72%}
+.pod.p1 .ph::after{z-index:1}.pod .gins{z-index:2}
+.pod .pgr{font-family:var(--f-display);font-size:clamp(13px,1.8vw,18px);letter-spacing:.12em;text-transform:uppercase;color:var(--or);margin-top:6px;padding:2px 12px;border:1px solid rgba(212,175,55,.45);border-radius:999px;background:rgba(212,175,55,.1)}
+.pod .pgr.g0{color:var(--blanc);border-color:rgba(15,178,242,.5);background:rgba(15,178,242,.1)}
+.pod .meta .bdgs{margin-left:0}
+/* voie des grades : « à conquérir » */
+.ladder li:not(.on) em{color:var(--gris);border:1px dashed rgba(169,171,177,.35)}
+/* fiche : insigne plein format */
+.kpi.grade img{width:76px;height:76px;filter:drop-shadow(0 0 14px rgba(15,178,242,.4))}
+.kpi .note{display:block;font-size:12px;color:var(--texte2);margin-top:6px;font-family:var(--f-mono)}
+/* fiche : galerie des décorations */
+.h3 .cnt{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:var(--or);color:#0D0D0D;font-size:20px;vertical-align:middle;margin-left:6px}
+.decos{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.decos li{display:flex;align-items:center;gap:16px;padding:14px 16px;border-radius:var(--r);border:1px solid rgba(212,175,55,.55);background:linear-gradient(120deg,rgba(212,175,55,.16),rgba(13,13,13,.7) 70%)}
+.decos li img{flex:none;width:64px;height:64px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6)) drop-shadow(0 0 16px rgba(212,175,55,.25))}
+.decos li small{display:block;font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--or)}
+.decos li b{display:block;font-family:var(--f-display);font-weight:400;font-size:22px;line-height:1.1;text-transform:uppercase;margin-top:3px}
+.decos li em{display:block;font-style:normal;font-size:14px;color:var(--texte2);margin-top:4px;line-height:1.4}
+.decos li.cmd{border-color:rgba(15,178,242,.7);background:linear-gradient(120deg,rgba(15,178,242,.22),rgba(13,13,13,.75) 70%)}
+.decos li.cmd small{color:var(--bleu)}
+.decos li.cmd img{filter:drop-shadow(0 6px 14px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(15,178,242,.45))}
+.nodeco{padding:20px 22px}.nodeco p{margin:0;color:var(--texte2);font-size:15px}
+/* fiche : capital et points exceptionnels */
+.capital .caps{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid rgba(15,178,242,.25);display:grid;gap:6px}
+.capital .caps li{display:flex;justify-content:space-between;gap:10px;font-family:var(--f-mono);font-size:12px;color:var(--texte2)}
+.capital .caps b{font-family:var(--f-mono);font-size:13px;color:var(--blanc);margin:0;display:inline;white-space:nowrap}
+.exc{margin-top:12px;padding:18px 20px;border-color:rgba(212,175,55,.6);background:linear-gradient(160deg,rgba(212,175,55,.16),rgba(13,13,13,.95))}
+.exc .kick{color:var(--or)}
+.exc .l{margin:8px 0 0;font-size:17px;font-weight:600}.exc .l b{color:var(--or);font-family:var(--f-display);font-weight:400;font-size:24px}
+.exc .m{margin:6px 0 0;font-size:13px;color:var(--texte2)}
+@media (max-width:759px){
+  .stats.five{grid-template-columns:1fr 1fr;gap:10px}.stats.five .stat:first-child{grid-column:1/-1}
+  .stats.five .stat{padding:18px 16px 16px}.stats.five .stat .v b{font-size:48px}.stats.five .stat p:last-child{font-size:13px}
+  .f-kpis .kpi.grade{grid-column:1/-1}.f-kpis .kpi:nth-child(3){grid-column:auto}
+  .kpi.grade img{width:60px;height:60px}
+}

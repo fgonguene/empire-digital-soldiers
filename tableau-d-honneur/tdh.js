@@ -12,13 +12,9 @@
     ['Lieutenant', 600, 'lieutenant'], ['Capitaine', 700, 'capitaine'], ['Commandant', 800, 'commandant'], ['Colonel', 900, 'colonel'], ['Général', 1000, 'general']];
   var COMPOSANTES = [['recherche', 'Cas de recherche', 20], ['pratique', 'Cas pratique', 30], ['terrain', 'Travail de terrain', 20],
     ['assiduite', 'Assiduité', 20], ['bonus', 'Bonus d’engagement', 10]];
-  /* Badges : mêmes règles que l'aperçu v1 validé par Franck. Pour en ajouter un, une ligne ici + une icône dans assets/badges/. */
-  var BADGES = [
-    {k: 'quiz', t: '20/20 au quiz', test: function (s) { return s.quiz === 20; }},
-    {k: 'bonus', t: 'Bonus maximum', test: function (s) { return s.bonus !== null && s.bonus >= 10; }},
-    {k: 'terrain', t: 'Meilleur travail de terrain', test: function (s) { return s.terrain !== null && s.terrain >= 18; }},
-    {k: 'assiduite', t: 'Assiduité parfaite', test: function (s) { return s.assiduite !== null && s.assiduite >= 19; }},
-    {k: 'recherche', t: 'Top recherche', test: function (s) { return s.recherche !== null && s.recherche >= 19; }}];
+  /* Badges officiels et points exceptionnels : data/distinctions.js (catalogue décidé par Franck, plus de règles automatiques). */
+  var DIST = window.EDS_TDH_DISTINCTIONS || {catalogue: [], attributions: [], exceptionnels: []};
+  var CAT = {}; DIST.catalogue.forEach(function (c) { CAT[c.id] = c; });
   var PIN_KEY = 'eds-tdh-pin';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -33,6 +29,8 @@
   function gradeIdx(pts) { var i = 0; GRADES.forEach(function (g, k) { if (pts >= g[1]) i = k; }); return i; }
   function gimg(i) { return 'assets/grades/' + GRADES[i][2] + '.svg'; }
   function ordinal(r) { return r + (r === 1 ? 'er' : 'e'); }
+  function pluriel(g, n) { return n > 1 ? (g === 'Caporal' ? 'Caporaux' : g === 'Général' ? 'Généraux' : g + 's') : g; }
+  function r2(v) { return Math.round(v * 100) / 100; }
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
   /* ------------------------------------------------------------ calcul du classement jusqu'au module « idx » */
@@ -45,15 +43,20 @@
         var p = byN[d.n]; if (!p) return;
         var tot = totalModule(d);
         p.cum += tot; p.mods[m.id] = {data: d, tot: tot};
-        BADGES.forEach(function (b) { if (b.test(d)) p.badges.push({k: b.k, t: b.t, code: m.code}); });
       });
     });
     var cur = MODULES[idx], list = Object.keys(byN).map(function (k) { return byN[k]; });
+    // badges décernés jusqu'au module affiché, et points exceptionnels (affichés en toute transparence sur la fiche)
+    DIST.attributions.forEach(function (a) { var c = CAT[a.badge], p = byN[a.n]; if (c && p && c.module <= cur.id) p.badges.push(c); });
+    list.forEach(function (p) { p.badges.sort(function (a, b) { return (a.type === 'commandement') - (b.type === 'commandement') || a.module - b.module; }); p.exc = []; });
+    DIST.exceptionnels.forEach(function (e) { var p = byN[e.n]; if (p && e.module <= cur.id) { p.cum += e.points; p.exc.push(e); } });
+    list.forEach(function (p) { p.cum = r2(p.cum); });
     list.forEach(function (p) { var r = p.mods[cur.id]; p.mod = r ? r.data : null; p.modTot = r ? r.tot : 0; p.gi = gradeIdx(p.cum);
-      p.modBadges = p.badges.filter(function (b) { return b.code === cur.code; }); });
-    list.forEach(function (p) { p.rank = 1 + list.filter(function (o) { return o.cum > p.cum; }).length;
+    });
+    // rang général : à égalité de points, le total du dernier module départage (règle officielle)
+    list.forEach(function (p) { p.rank = 1 + list.filter(function (o) { return o.cum > p.cum || (o.cum === p.cum && o.modTot > p.modTot); }).length;
       p.modRank = 1 + list.filter(function (o) { return o.modTot > p.modTot; }).length; });
-    list.sort(function (a, b) { return b.cum - a.cum || a.n - b.n; });
+    list.sort(function (a, b) { return b.cum - a.cum || b.modTot - a.modTot || a.n - b.n; });
     return {list: list, byN: byN, mod: cur};
   }
 
@@ -69,13 +72,26 @@
       : '<span class="ini">' + esc(initiales(p.nom)) + '</span>';
     return '<span class="av ' + (cls || '') + (p.photo ? '' : ' medallion') + '">' + inner + '</span>';
   }
-  function badgeIcons(arr) { return arr.map(function (b) { return '<img class="bdg" src="assets/badges/' + b.k + '.svg" alt="' + esc(b.t) + '" title="' + esc(b.t) + '">'; }).join(''); }
+  function badgeIcons(arr) {
+    if (!arr.length) return '';
+    return '<span class="bdgs" title="' + arr.length + ' badge' + (arr.length > 1 ? 's' : '') + '">' + arr.map(function (b) {
+      return '<img class="bdg' + (b.type === 'commandement' ? ' cmd' : '') + '" src="assets/badges/' + b.visuel + '.svg" alt="' + esc(b.nom) + '" title="' + esc(b.nom) + '" width="20" height="20">'; }).join('') +
+      (arr.length > 1 ? '<span class="bdg-n">' + arr.length + '</span>' : '') + '</span>';
+  }
+  function gradeTag(gi) { return '<span class="grd g' + gi + '"><img src="' + gimg(gi) + '" alt="" width="26" height="26"><span>' + GRADES[gi][0] + '</span></span>'; }
   function counter(to, dec) { return '<span data-to="' + to + '" data-dec="' + (dec || 0) + '">' + fmt(to, dec) + '</span>'; }
+
+  /* en-tête et pied de page : identiques sur le tableau et sur les fiches */
+  function setChrome() {
+    var m = C.mod, bouc = MODULES.slice(0, state.idx + 1).filter(function (x) { return x.boucle; }).map(function (x) { return nn(x.id); });
+    $('rec-txt').textContent = 'Module ' + nn(m.id) + ' // ' + (m.boucle ? 'bouclé' : 'en cours');
+    $('ftr-txt').textContent = (m.boucle ? 'Notes arrêtées' : 'Résultats provisoires') + ' — Module' + (bouc.length > 1 ? 's ' + bouc.join(' et ') : ' ' + nn(m.id)) + '. Classement général provisoire jusqu’à la fin de la formation. Mise à jour après chaque module, depuis le registre officiel d’évaluation.';
+  }
 
   /* ------------------------------------------------------------ vue tableau */
   function renderList() {
     var m = C.mod, sur = m.totalSur || 100;
-    $('rec-txt').textContent = 'Module ' + nn(m.id) + ' // ' + (m.boucle ? 'bouclé' : 'en cours');
+    setChrome();
     // modules
     var h = '';
     for (var i = 0; i < NB_MODULES; i++) {
@@ -85,39 +101,43 @@
     }
     $('mods').innerHTML = h;
     // provisoire : notes du module arrêtées, classement général provisoire jusqu'à la fin de la formation
+    var bouc = MODULES.slice(0, state.idx + 1).filter(function (x) { return x.boucle; }).map(function (x) { return nn(x.id); });
     $('provis').hidden = false;
     if (m.boucle) {
       $('provis-kick').textContent = 'Classement général provisoire';
-      $('provis-txt').textContent = 'Notes du Module ' + nn(m.id) + ' arrêtées. Le classement général reste provisoire : il bougera module après module, jusqu’à la fin de la formation.';
+      $('provis-txt').textContent = (bouc.length > 1 ? 'Notes des Modules ' + bouc.slice(0, -1).join(', ') + ' et ' + bouc[bouc.length - 1] + ' arrêtées.' : 'Notes du Module ' + nn(m.id) + ' arrêtées.') + ' Le classement général reste provisoire : il bougera module après module, jusqu’à la fin de la formation.';
     } else {
       $('provis-kick').textContent = 'Résultats provisoires';
       $('provis-txt').textContent = 'Module ' + nn(m.id) + ' — ' + (m.statut || 'notes en cours de correction') + (sur < 100 ? '. Les totaux sont affichés sur ' + sur + ' en attendant les notes manquantes.' : '.');
     }
-    $('ftr-txt').textContent = (m.boucle ? 'Notes arrêtées' : 'Résultats provisoires') + ' — Module ' + nn(m.id) + '. Classement général provisoire jusqu’à la fin de la formation. Mise à jour après chaque module, depuis le registre officiel d’évaluation.';
     // chiffres de guerre
-    var L = C.list, avg = L.reduce(function (a, p) { return a + p.modTot; }, 0) / L.length;
-    var best = L.slice().sort(function (a, b) { return b.modTot - a.modTot; })[0];
-    var nb = L.reduce(function (a, p) { return a + p.modBadges.length; }, 0);
+    var L = C.list, best = L[0];
+    var avgC = Math.round(L.reduce(function (a, p) { return a + p.cum; }, 0) / L.length * 10) / 10;
+    var nb = L.reduce(function (a, p) { return a + p.badges.length; }, 0);
+    var nGrad = L.filter(function (p) { return p.gi >= 1; }).length, topG = Math.max.apply(null, L.map(function (p) { return p.gi; }));
+    var gAvg = GRADES[gradeIdx(avgC) + 1];
     var stats = [['Soldats en lice', counter(L.length), 'soldats', 'La cohorte pilote, au complet.'],
-      ['Moyenne de la cohorte', counter(Math.round(avg * 10) / 10, 1), '/' + sur, (m.boucle ? 'Total' : 'Total provisoire') + ' du Module ' + nn(m.id) + '.'],
-      ['Meilleur total', counter(best.modTot, best.modTot % 1 ? 1 : 0), '/' + sur, esc(best.nom) + ' ouvre la marche.'],
-      ['Badges décernés', counter(nb), 'badges', 'Chaque exploit laisse une trace.']];
+      [topG > 1 ? 'Gradés' : 'Caporaux', counter(nGrad), nGrad > 1 ? (topG > 1 ? 'gradés' : 'caporaux') : (topG > 1 ? 'gradé' : 'caporal'), nGrad ? 'Les premiers grades de la cohorte.' : 'Le premier galon se gagne à 200 pts.'],
+      ['Meilleur total', counter(best.cum, best.cum % 1 ? 1 : 0), 'pts', esc(best.nom) + ' ouvre la marche.'],
+      ['Moyenne générale', counter(avgC, avgC % 1 ? 1 : 0), 'pts', gAvg ? 'À ' + fmt(gAvg[1] - avgC) + ' pt' + (gAvg[1] - avgC >= 2 ? 's' : '') + ' du grade de ' + gAvg[0] + '.' : 'Points cumulés, capital de départ compris.'],
+      ['Badges décernés', counter(nb), nb > 1 ? 'badges' : 'badge', 'Chaque exploit laisse une trace.']];
+    $('stats').className = 'stats five';
     $('stats').innerHTML = stats.map(function (s) { return '<div class="card corners stat reveal"><p class="kick">' + s[0] + '</p><p class="v"><b>' + s[1] + '</b><small>' + s[2] + '</small></p><p>' + s[3] + '</p></div>'; }).join('');
     // podium (top 3 du module)
-    $('pod-sub').textContent = 'Module ' + nn(m.id) + ' · ' + (m.boucle ? 'total' : 'total provisoire') + ' sur ' + sur;
-    var top = L.slice().sort(function (a, b) { return b.modTot - a.modTot || a.n - b.n; }).slice(0, 3);
+    $('pod-sub').textContent = 'Classement général · après le Module ' + nn(m.id);
+    var top = L.slice(0, 3);
     $('podium').innerHTML = [1, 0, 2].map(function (i) {
       var p = top[i]; if (!p) return '<div></div>';
       var img = p.photo ? '<img src="assets/soldats/' + nn(p.n) + '-800.webp" alt="" width="400" height="400">' : '<span class="no" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--f-display);font-size:48px;color:var(--or)">' + esc(initiales(p.nom)) + '</span>';
-      return '<a class="pod p' + (i + 1) + ' btn-reset reveal" href="#/soldat/' + p.n + '" aria-label="' + ordinal(i + 1) + ' du module : ' + esc(p.nom) + ', voir la fiche">' +
-        '<span class="medal" aria-hidden="true">' + ['I', 'II', 'III'][i] + '</span><span class="ph">' + img + '</span>' +
-        '<span class="nm">' + esc(p.nom) + '</span><span class="meta"><img src="' + gimg(p.gi) + '" alt="">N°' + nn(p.n) + ' · ' + GRADES[p.gi][0] + '</span>' +
-        '<span class="pts">' + counter(p.modTot, p.modTot % 1 ? 1 : 0) + '<small>/' + sur + '</small></span><span class="base" aria-hidden="true">' + (i + 1) + '</span></a>';
+      return '<a class="pod p' + (i + 1) + ' btn-reset reveal" href="#/soldat/' + p.n + '" aria-label="' + ordinal(i + 1) + ' du classement général : ' + esc(p.nom) + ', ' + GRADES[p.gi][0] + ', voir la fiche">' +
+        '<span class="medal" aria-hidden="true">' + ['I', 'II', 'III'][i] + '</span><span class="ph">' + img + '<span class="gins g' + p.gi + '" aria-hidden="true"><img src="' + gimg(p.gi) + '" alt=""></span></span>' +
+        '<span class="nm">' + esc(p.nom) + '</span><span class="pgr g' + p.gi + '">' + GRADES[p.gi][0] + '</span><span class="meta">N°' + nn(p.n) + (p.badges.length ? ' · ' + badgeIcons(p.badges) : '') + '</span>' +
+        '<span class="pts">' + counter(p.cum, p.cum % 1 ? 1 : 0) + '<small>pts</small></span><span class="base" aria-hidden="true">' + (i + 1) + '</span></a>';
     }).join('');
     // voie des grades
     var counts = GRADES.map(function (g, i) { return L.filter(function (p) { return p.gi === i; }).length; });
     $('ladder').innerHTML = GRADES.map(function (g, i) {
-      return '<li class="' + (counts[i] ? 'on' : '') + (i === 9 && !counts[i] ? ' top' : '') + '"><img src="' + gimg(i) + '" alt=""><b>' + g[0] + '</b><span>' + fmtK(g[1]) + ' PTS</span><em>' + (counts[i] ? counts[i] + ' soldat' + (counts[i] > 1 ? 's' : '') : '—') + '</em></li>';
+      return '<li class="' + (counts[i] ? 'on' : '') + (i === 9 && !counts[i] ? ' top' : '') + '"><img src="' + gimg(i) + '" alt=""><b>' + g[0] + '</b><span>' + fmtK(g[1]) + ' PTS</span><em>' + (counts[i] ? counts[i] + ' ' + pluriel(g[0], counts[i]).toLowerCase() : (i > topG ? 'À conquérir' : '—')) + '</em></li>';
     }).join('');
     function pos(c) { var i = gradeIdx(c), lo = GRADES[i][1], hi = GRADES[i + 1] ? GRADES[i + 1][1] : lo + 100; return ((i + Math.min(1, (c - lo) / (hi - lo))) / 10 * 100 + 5); }
     var front = L[0], avgCum = L.reduce(function (a, p) { return a + p.cum; }, 0) / L.length;
@@ -126,8 +146,11 @@
       '<div class="mk front" style="left:' + pos(front.cum).toFixed(2) + '%">' + avatar(front, 'round') + '<span>Front avancé · ' + esc(front.nom.split(' ')[0]) + ' ' + fmt(front.cum) + '</span></div>';
     var allSame = counts.filter(Boolean).length === 1;
     var nxt = GRADES[front.gi + 1];
-    $('ladder-txt').innerHTML = (allSame ? 'Toute la cohorte porte le grade de <b>' + GRADES[front.gi][0] + '</b>. ' : '') +
-      (nxt ? 'Le plus proche du ' + nxt[0] + ' : <b class="g">' + esc(front.nom) + '</b>, à ' + fmt(nxt[1] - front.cum) + ' pts. Le prochain galon est à portée.' : '<b class="g">' + esc(front.nom) + '</b> a atteint le sommet.');
+    var repart = GRADES.map(function (g, i) { return [g[0], counts[i]]; }).filter(function (x) { return x[1]; }).reverse()
+      .map(function (x) { return '<b>' + x[1] + ' ' + pluriel(x[0], x[1]) + '</b>'; });
+    $('ladder-txt').innerHTML = (allSame ? 'Toute la cohorte porte le grade de <b>' + GRADES[front.gi][0] + '</b>. ' : 'La cohorte compte ' + repart.slice(0, -1).join(', ') + ' et ' + repart[repart.length - 1] + '. ') +
+      (nxt ? (allSame ? 'Le plus proche du ' + nxt[0] + ' : <b class="g">' + esc(front.nom) + '</b>, à ' + fmt(nxt[1] - front.cum) + ' pts. Le prochain galon est à portée.'
+        : 'Personne n’est encore ' + nxt[0] + ' : <b class="g">' + esc(front.nom) + '</b> ouvre la voie, à ' + fmt(nxt[1] - front.cum) + ' pts.') : '<b class="g">' + esc(front.nom) + '</b> a atteint le sommet.');
     // classement
     $('n-sold').textContent = L.length;
     $('cls-sub').textContent = 'Points cumulés · capital de départ ' + CAPITAL + ' pts';
@@ -145,27 +168,27 @@
     if (state.sort === 'num') rows = rows.slice().sort(function (a, b) { return a.n - b.n; });
     var T = '', K = '';
     rows.forEach(function (p) {
-      var cls = (p.rank <= 3 ? 'top top' + p.rank : '') + (p.n === state.pin ? ' me' : '');
+      var cls = (p.rank <= 3 ? 'top top' + p.rank : '') + (p.n === state.pin ? ' me' : '') + ' gr' + p.gi;
       var mono = p.rank <= 3 ? '' : 'mono';
       var me = p.n === state.pin ? '<span class="me-tag">Toi</span>' : '';
       var href = '#/soldat/' + p.n;
       var modTxt = p.mod ? fmt(p.modTot) : '—';
       T += '<tr class="' + cls + '"><td><span class="rk-n">' + p.rank + '</span></td>' +
         '<th scope="row"><a class="who-btn" href="' + href + '">' + avatar(p, mono) + '<span><span class="nm">' + esc(p.nom) + '</span>' + me +
-        '<span class="sub"><span class="num">N°' + nn(p.n) + '</span>' + badgeIcons(p.modBadges) + '</span></span></a></th>' +
-        '<td><span class="grd"><img src="' + gimg(p.gi) + '" alt=""><span>' + GRADES[p.gi][0] + '</span></span></td>' +
+        '<span class="sub"><span class="num">N°' + nn(p.n) + '</span>' + badgeIcons(p.badges) + '</span></span></a></th>' +
+        '<td>' + gradeTag(p.gi) + '</td>' +
         '<td class="r"><span class="big">' + modTxt + '</span><span class="unit"> /' + sur + '</span><span class="minibar"><i style="width:' + Math.round(p.modTot / sur * 100) + '%"></i></span></td>' +
         '<td class="r"><span class="big or">' + fmt(p.cum) + '</span><span class="unit"> pts</span></td>' +
         '<td class="r"><a class="go" href="' + href + '" aria-label="Ouvrir la fiche de ' + esc(p.nom) + '"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M9 5l7 7-7 7"/></svg></a></td></tr>';
       K += '<li class="' + cls + '"><a href="' + href + '" aria-label="' + esc(p.nom) + ', ' + ordinal(p.rank) + ', ' + fmt(p.cum) + ' points">' +
         '<span class="rk-n">' + p.rank + '</span>' + avatar(p, mono) + '<span class="who"><span class="nm">' + esc(p.nom) + me + '</span>' +
-        '<span class="sub"><img src="' + gimg(p.gi) + '" alt="" width="16" height="16"><span class="num">N°' + nn(p.n) + ' · ' + modTxt + '/' + sur + '</span>' + badgeIcons(p.modBadges) + '</span></span>' +
+        '<span class="sub">' + gradeTag(p.gi) + '<span class="num">N°' + nn(p.n) + '</span>' + badgeIcons(p.badges) + '</span></span>' +
         '<span class="pts"><b>' + fmt(p.cum) + '</b><span class="unit">PTS</span></span></a></li>';
     });
     $('rows').innerHTML = T; $('cards').innerHTML = K;
     $('empty').hidden = rows.length > 0;
     $('empty').textContent = 'Aucun Soldat ne correspond à « ' + state.q + ' ».';
-    $('count').textContent = rows.length === C.list.length ? C.list.length + ' Soldats classés · les ex æquo partagent le même rang' : rows.length + ' Soldat' + (rows.length > 1 ? 's' : '') + ' sur ' + C.list.length;
+    $('count').textContent = rows.length === C.list.length ? C.list.length + ' Soldats classés · à égalité de points, le total du Module ' + nn(m.id) + ' départage' : rows.length + ' Soldat' + (rows.length > 1 ? 's' : '') + ' sur ' + C.list.length;
     var pin = C.byN[state.pin];
     $('pinned').innerHTML = pin && !q ? '<a class="pinned" href="#/soldat/' + pin.n + '" style="text-decoration:none"><span class="tag">Ton dossier</span>' + avatar(pin) +
       '<span class="who"><b>' + esc(pin.nom) + '</b><span class="mono-s" style="font-size:12px">' + ordinal(pin.rank) + ' · ' + fmt(pin.cum) + ' pts cumulés</span></span><span class="rk" aria-hidden="true">' + pin.rank + '</span></a>' : '';
@@ -188,11 +211,15 @@
       : '<span class="no"><b>' + esc(initiales(p.nom)) + '</b><span>Photo à venir</span></span>';
     // points forts
     var forts = p.forts;
-    if (!forts && d) {
-      var s2 = [['le cas de recherche', d.recherche, 20], ['le cas pratique', d.pratique, 30], ['le travail de terrain', d.terrain, 20], ['l’assiduité', d.assiduite, 20], ['le bonus d’engagement', d.bonus, 10]]
-        .filter(function (x) { return x[1] !== null && x[1] !== undefined; }).map(function (x) { return [x[0], x[1] / x[2], fmt(x[1]) + '/' + x[2]]; })
-        .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 2);
-      forts = s2.length ? 'Ses armes maîtresses : ' + s2.map(function (x) { return x[0] + ' (' + x[2] + ')'; }).join(' et ') + '.' : 'Le dossier se remplira dès la première note.';
+    if (!forts) {
+      // les deux meilleures composantes (en proportion du barème) sur l'ensemble des modules affichés
+      var best = {}, plus = state.idx > 0;
+      MODULES.slice(0, state.idx + 1).forEach(function (M) { var r = p.mods[M.id]; if (!r) return;
+        [['recherche', 'le cas de recherche', 20], ['pratique', 'le cas pratique', 30], ['terrain', 'le travail de terrain', 20], ['assiduite', 'l’assiduité', 20], ['bonus', 'le bonus d’engagement', 10]].forEach(function (x) {
+          var v = r.data[x[0]]; if (v === null || v === undefined) return; var q = v / x[2];
+          if (!best[x[0]] || q > best[x[0]].q) best[x[0]] = {q: q, t: x[1] + ' (' + fmt(v) + '/' + x[2] + (plus ? ' · ' + M.code : '') + ')'}; }); });
+      var top2 = Object.keys(best).map(function (k) { return best[k]; }).sort(function (a, b) { return b.q - a.q; }).slice(0, 2);
+      forts = top2.length ? 'Ses armes maîtresses : ' + top2.map(function (x) { return x.t; }).join(' et ') + '.' : 'Le dossier se remplira dès la première note.';
     }
     // tuiles modules
     var tiles = '';
@@ -213,12 +240,17 @@
     var qz = d ? d.quiz : null;
     comps += '<li><div class="l"><span>Quiz <span class="tag-ht">Hors total</span></span><span class="v ht">' + (qz === null || qz === undefined ? 'Non noté' : fmt(qz) + ' / 20') + '</span></div><div class="gauge"><i class="ht" data-w="' + (qz ? Math.round(qz / 20 * 100) : 0) + '%"></i></div></li>';
     // badges
-    var bd = BADGES.map(function (b) {
-      var got = p.badges.filter(function (x) { return x.k === b.k; });
-      return '<li class="' + (got.length ? 'has' : '') + '"><span class="ic"><img src="assets/badges/' + b.k + '.svg" alt=""></span><b>' + b.t + '</b><small>' +
-        (got.length ? 'Décerné · ' + got.map(function (x) { return x.code; }).join(', ') : 'À débloquer') + '</small></li>';
-    }).join('');
-    var tr = d && d.transfert ? d.transfert : 0;
+    var bd = p.badges.length ? '<ul class="decos">' + p.badges.map(function (b) {
+      return '<li class="' + (b.type === 'commandement' ? 'cmd' : '') + '"><img src="assets/badges/' + b.visuel + '.svg" alt="" width="72" height="72"><span><small>' +
+        (b.type === 'commandement' ? 'Badge de commandement' : 'Module ' + nn(b.module)) + '</small><b>' + esc(b.nom) + '</b><em>' + esc(b.motif) + '</em></span></li>'; }).join('') + '</ul>'
+      : '<div class="card nodeco"><p>Pas encore de décoration. Le catalogue compte ' + DIST.catalogue.length + ' distinctions : la prochaine peut être la tienne.</p></div>';
+    // capital : bonus transférés et réserves reportées d'un module à l'autre, points exceptionnels
+    var caps = []; MODULES.slice(0, state.idx + 1).forEach(function (M) { var r = p.mods[M.id]; if (r && r.data.transfert > 0) caps.push([M, r.data.transfert, r.data.reserve]); });
+    var last = caps.length ? caps[caps.length - 1] : null;
+    var capital = '<div class="card capital"><span class="kick b">Capital reporté</span><b>' + (last ? '+' + fmt(last[1]) : '0') + '<small> pt' + (last && last[1] >= 2 ? 's' : '') + '</small></b><p>' +
+      (last ? (last[2] ? 'Réserve reportée' : 'Bonus transféré') + ' vers le Module ' + nn(last[0].id + 1) + ' : un capital déjà gagné.' : 'Aucun report pour l’instant. Le bonus au-delà de 10/10 se reporte sur le module suivant.') + '</p>' +
+      (caps.length > 1 ? '<ul class="caps">' + caps.map(function (c) { return '<li><span>Module ' + nn(c[0].id) + ' → ' + nn(c[0].id + 1) + (c[2] ? ' · réserve' : ' · bonus transféré') + '</span><b>+' + fmt(c[1]) + ' pt' + (c[1] >= 2 ? 's' : '') + '</b></li>'; }).join('') + '</ul>' : '') + '</div>' +
+      p.exc.map(function (e) { return '<div class="card exc"><span class="kick">Points exceptionnels</span><p class="l">Points exceptionnels : <b>+' + fmt(e.points) + '</b> — ' + esc(e.libelle) + '</p><p class="m">Décision de Franck du 23/12/2026, comptée dans le total général.</p></div>'; }).join('');
     // comparaison
     if (!state.cmp || state.cmp === n) state.cmp = C.list[0].n === n ? C.list[1].n : C.list[0].n;
     var o = C.byN[state.cmp];
@@ -237,11 +269,12 @@
     $('v-fiche').innerHTML = '<section class="fiche"><div class="wrap">' +
       '<a class="back kick" href="#/"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M15 5l-7 7 7 7"/></svg>Retour au Tableau d’Honneur</a>' +
       '<div class="f-hero"><div class="f-photo"><div class="fr">' + photo + '<span class="numb">N°' + nn(p.n) + '</span></div><i class="cn tl"></i><i class="cn tr"></i><i class="cn bl"></i><i class="cn br"></i>' +
-      '<span class="stamp">' + (p.modRank <= 3 ? 'Podium · ' + m.code : 'Dossier actif') + '</span></div>' +
+      '<span class="stamp">' + (p.rank <= 3 ? 'Podium général' : p.badges.length ? 'Soldat décoré' : 'Dossier actif') + '</span></div>' +
       '<div class="f-info"><p class="kick" style="color:var(--gris)">Dossier N°' + nn(p.n) + ' // Soldat en formation // Cohorte pilote 2026</p>' +
       '<h1 class="f-name">' + esc(parts[0]) + ' <span class="g">' + esc(parts.slice(1).join(' ')) + '</span></h1>' +
       '<div class="f-kpis"><div class="card kpi grade"><img src="' + gimg(p.gi) + '" alt=""><span><span class="kick">Grade actuel</span><span class="v">' + cur[0] + '</span></span></div>' +
-      '<div class="card kpi"><span class="kick">Points cumulés</span><span class="v or">' + counter(p.cum, p.cum % 1 ? 1 : 0) + '</span></div>' +
+      '<div class="card kpi"><span class="kick">Points cumulés</span><span class="v or">' + counter(p.cum, p.cum % 1 ? 1 : 0) + '</span>' +
+        (p.exc.length ? '<span class="note">dont ' + p.exc.map(function (e) { return '+' + fmt(e.points) + ' pts exceptionnels'; }).join(', ') + '</span>' : '<span class="note">Capital de départ de ' + CAPITAL + ' pts compris.</span>') + '</div>' +
       '<div class="card kpi"><span class="kick">Classement général</span><span class="v">' + ordinal(p.rank) + '<small> /' + C.list.length + '</small></span><span class="note">' + evo + '</span></div></div>' +
       (nxt ? '<div class="card prog"><div class="top"><span class="kick" style="color:var(--gris)">Prochain grade</span><span class="nx"><img src="' + gimg(p.gi + 1) + '" alt=""><b>' + nxt[0] + '</b><span class="mono-s" style="font-size:12px">' + fmtK(nxt[1]) + ' PTS</span></span></div>' +
         '<div class="bar" role="progressbar" aria-valuemin="' + cur[1] + '" aria-valuemax="' + nxt[1] + '" aria-valuenow="' + p.cum + '" aria-label="Progression vers ' + nxt[0] + '"><i data-w="' + Math.max(2, prog).toFixed(1) + '%"></i></div>' +
@@ -253,9 +286,8 @@
       '<div class="f-sec reveal"><p class="kick b">F.02 // Module par module</p><h2 class="h3">Les <span class="g">états de service</span></h2><ol class="mtiles">' + tiles + '</ol>' +
       '<div class="card mdetail"><div class="hd"><span>Module ' + nn(det.id) + ' · ' + esc(det.titre) + '</span><span class="mono-s">' + (det.boucle ? 'Total' : 'Total provisoire') + ' <b>' + (dr ? fmt(dr.tot) : '—') + '</b> /' + dsur + '</span></div>' +
       '<ul class="comps">' + comps + '</ul><p class="foot">Le quiz informe sans compter dans le total.' + (det.boucle ? '' : ' Les composantes en cours de correction s’ajouteront dès leur notation.') + '</p></div></div>' +
-      '<div class="f-sec duo reveal"><div><p class="kick b">F.03 // Badges</p><h2 class="h3">Les <span class="g">décorations</span></h2><ul class="badges">' + bd + '</ul></div>' +
-      '<div><p class="kick b">F.04 // Capital</p><h2 class="h3">Le <span class="g">report</span></h2><div class="card capital"><span class="kick b">Bonus transféré</span><b>' + (tr > 0 ? '+' + fmt(tr) : '0') + '<small> pts</small></b><p>' +
-      (tr > 0 ? 'Bonus d’engagement au-delà du plafond, reporté sur le Module ' + nn(det.id + 1) + ' : un capital déjà gagné.' : 'Aucun report sur ce module. Le bonus au-delà de 10/10 se reporte sur le module suivant.') + '</p></div></div></div>' +
+      '<div class="f-sec duo reveal"><div><p class="kick b">F.03 // Badges</p><h2 class="h3">Les <span class="g">décorations</span>' + (p.badges.length ? ' <span class="cnt">' + p.badges.length + '</span>' : '') + '</h2>' + bd + '</div>' +
+      '<div><p class="kick b">F.04 // Capital</p><h2 class="h3">Le <span class="g">report</span></h2>' + capital + '</div></div>' +
       '<div class="f-sec reveal"><p class="kick b">F.05 // Face à face</p><h2 class="h3">Compare avec un <span class="g">frère d’armes</span></h2><div class="card cmp">' +
       '<label><span class="kick" style="color:var(--gris)">Comparer avec</span><select id="cmp">' + opts + '</select></label>' +
       '<div class="who2"><span class="g">' + esc(parts[0]) + '</span><span class="b">' + esc(o.nom.split(' ')[0]) + '</span></div><ul>' + cmpRows + '</ul></div></div>' +
@@ -264,7 +296,7 @@
       '</div></section>';
     document.title = p.nom + ' — N°' + nn(p.n) + ' · Tableau d’Honneur des Soldats';
     observe($('v-fiche'));
-    if (p.modRank <= 3) celebrate(n);
+    if (p.rank <= 3) celebrate(n);
   }
 
   /* ------------------------------------------------------------ animations */
@@ -302,6 +334,7 @@
   /* ------------------------------------------------------------ routeur et événements */
   function route() {
     var mm = location.hash.match(/^#\/soldat\/(\d+)/);
+    setChrome();
     $('v-list').hidden = !!mm; $('v-fiche').hidden = !mm;
     if (mm) { renderFiche(parseInt(mm[1], 10)); window.scrollTo(0, 0); $('contenu').focus({preventScroll: true}); }
     else { document.title = 'Le Tableau d’Honneur des Soldats — Empire Digital Soldiers'; state.detail = null; renderList(); if (route.last) window.scrollTo(0, 0); }
